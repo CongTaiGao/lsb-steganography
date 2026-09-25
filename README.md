@@ -51,6 +51,12 @@ ipython
 
 ## Cài đặt
 
+### Clone về máy
+
+```bash
+./> git clone https://github.com/CongTaiGao/lsb-steganography
+```
+
 ### Cài đặt các thư viện cần thiết
 
 
