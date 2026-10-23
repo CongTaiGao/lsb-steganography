@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Nhúng và trích xuất văn bản trong ảnh PNG với Sobel LSB Stego.">
+  <title>Sobel LSB Stego</title>
+  <script>try { document.documentElement.dataset.theme = localStorage.getItem('stego-theme') || 'light'; } catch (_) { document.documentElement.dataset.theme = 'light'; }</script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+  <script defer src="{{ url_for('static', filename='app.js') }}"></script>
+</head>
+<body>
+  <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m3 16 5-5 5 5 3-3 5 5"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-5-5 5 5-5 5"/></symbol>
+    <symbol id="i-extract" viewBox="0 0 24 24"><path d="M15 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M14 3v6h6M8 14h8m-8 3h5m1-14 6 6"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v13m-5-5 5 5 5-5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v.1"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5Z"/></symbol>
+  </svg>
+
+  <header class="site-header">
+    <a class="brand" href="/" aria-label="Sobel LSB Stego, trang chủ">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <span>Sobel<span class="brand-light"> LSB Stego</span></span>
+    </a>
+    <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Bật nền tối" aria-pressed="false">
+      <svg class="icon moon"><use href="#i-moon"/></svg><svg class="icon sun"><use href="#i-sun"/></svg>
+      <span id="theme-label">Nền tối</span>
+    </button>
+  </header>
+
+  <main class="page">
+    <section class="hero" aria-labelledby="page-title">
+      <div class="hero-copy">
+        <h1 id="page-title">Image <span>Steganography</span></h1>
+        <p>Nhúng văn bản vào ảnh hoặc đọc lại thông điệp đã giấu.<br class="desktop-break"> Bắt đầu với một tệp PNG của bạn.</p>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
+        <div class="art-image"><div class="art-sun"></div><div class="art-mountain mountain-back"></div><div class="art-mountain mountain-front"></div><div class="art-grid"></div></div>
+        <div class="art-note"><span></span><span></span><span></span><div class="art-note-badge"><svg class="icon"><use href="#i-check"/></svg></div></div>
+        <div class="art-pixel pixel-one"></div><div class="art-pixel pixel-two"></div>
+      </div>
+    </section>
+
+    <section class="workspace" aria-label="Công cụ giấu tin">
+      <div class="workspace-top">
+        <div class="tabs" role="tablist" aria-label="Chọn thao tác">
+          <button type="button" role="tab" id="tab-encode" class="tab active" aria-selected="true" aria-controls="panel-encode" tabindex="0"><svg class="icon"><use href="#i-image"/></svg>Giấu tin</button>
+          <button type="button" role="tab" id="tab-decode" class="tab" aria-selected="false" aria-controls="panel-decode" tabindex="-1"><svg class="icon"><use href="#i-extract"/></svg>Giải mã</button>
+        </div>
+        <span class="format-tag">PNG <span>·</span> Ảnh màu RGB</span>
+      </div>
+
+      <section id="panel-encode" role="tabpanel" aria-labelledby="tab-encode">
+        <form id="encode-form" novalidate>
+          <div class="form-grid">
+            <div class="form-column image-column">
+              <div class="section-heading"><span class="step-number">01</span><h2>Chọn ảnh của bạn</h2></div>
+              <div class="drop-zone" id="encode-drop" data-mode="encode" tabindex="0" role="button" aria-label="Chọn hoặc kéo thả ảnh PNG để giấu tin">
+                <input class="sr-only" type="file" id="encode-image" name="image" accept=".png,image/png" tabindex="-1">
+                <div class="drop-empty">
+                  <span class="upload-illustration"><svg class="icon"><use href="#i-image"/></svg><span class="upload-plus" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></svg></span></span>
+                  <strong>Thả ảnh vào đây</strong><span class="drop-hint">hoặc chọn ảnh từ thiết bị của bạn</span>
+                  <span class="browse-button"><svg class="icon"><use href="#i-upload"/></svg>Chọn ảnh PNG</span>
+                  <span class="file-hint">Định dạng PNG</span>
+                </div>
+                <div class="drop-preview" hidden><img id="encode-preview" alt="Ảnh đã chọn để giấu tin"><span class="change-overlay"><svg class="icon"><use href="#i-upload"/></svg>Thay ảnh</span></div>
+              </div>
+              <div class="file-meta" id="encode-file-meta" hidden><span class="file-type">PNG</span><div><strong class="file-name"></strong><span class="file-size"></span></div><button class="icon-button remove-file" type="button" data-mode="encode" aria-label="Bỏ ảnh đã chọn"><svg class="icon"><use href="#i-close"/></svg></button></div>
+              <p class="field-note"><svg class="icon"><use href="#i-info"/></svg>Ảnh kết quả được lưu ở định dạng PNG.</p>
+            </div>
+            <div class="form-column message-column">
+              <div class="section-heading"><span class="step-number">02</span><h2><label for="encode-text">Viết thông điệp</label></h2></div>
+              <div class="text-editor"><textarea id="encode-text" name="text" placeholder="Bạn muốn giấu điều gì trong bức ảnh này?" spellcheck="false" aria-describedby="byte-count"></textarea><div class="editor-bottom"><span>Văn bản UTF-8</span><span id="byte-count">0 byte</span></div></div>
+              <div class="action-area"><p>Thông điệp sẽ được nhúng vào các bit thấp của ảnh.</p><button type="submit" class="primary-button" id="encode-submit"><span class="button-text">Giấu tin vào ảnh</span><svg class="icon action-icon"><use href="#i-arrow"/></svg><span class="spinner" hidden></span></button></div>
+            </div>
+          </div>
+          <div class="form-error" id="encode-error" role="alert" hidden></div>
+        </form>
+      </section>
+
+      <section id="panel-decode" role="tabpanel" aria-labelledby="tab-decode" hidden>
+        <form id="decode-form" novalidate>
+          <div class="form-grid">
+            <div class="form-column image-column">
+              <div class="section-heading"><span class="step-number">01</span><h2>Chọn ảnh chứa tin</h2></div>
+              <div class="drop-zone" id="decode-drop" data-mode="decode" tabindex="0" role="button" aria-label="Chọn hoặc kéo thả ảnh PNG chứa thông điệp">
+                <input class="sr-only" type="file" id="decode-image" name="image" accept=".png,image/png" tabindex="-1">
+                <div class="drop-empty"><span class="upload-illustration"><svg class="icon"><use href="#i-extract"/></svg><span class="upload-plus" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></svg></span></span><strong>Thả ảnh chứa tin vào đây</strong><span class="drop-hint">chọn ảnh PNG đã được nhúng thông điệp</span><span class="browse-button"><svg class="icon"><use href="#i-upload"/></svg>Chọn ảnh PNG</span><span class="file-hint">Định dạng PNG</span></div>
+                <div class="drop-preview" hidden><img id="decode-preview" alt="Ảnh chứa tin đã chọn"><span class="change-overlay"><svg class="icon"><use href="#i-upload"/></svg>Thay ảnh</span></div>
+              </div>
+              <div class="file-meta" id="decode-file-meta" hidden><span class="file-type">PNG</span><div><strong class="file-name"></strong><span class="file-size"></span></div><button class="icon-button remove-file" type="button" data-mode="decode" aria-label="Bỏ ảnh chứa tin đã chọn"><svg class="icon"><use href="#i-close"/></svg></button></div>
+              <p class="field-note"><svg class="icon"><use href="#i-info"/></svg>Dùng ảnh được tạo bởi Sobel LSB Stego.</p>
+            </div>
+            <div class="form-column decode-column">
+              <div class="section-heading"><span class="step-number">02</span><h2>Trích xuất thông điệp</h2></div>
+              <div class="decode-intro"><span class="decode-icon"><svg class="icon"><use href="#i-extract"/></svg></span><h3>Đọc lời nhắn trong ảnh</h3><p>Tải ảnh chứa tin lên và bấm giải mã.<br>Thông điệp sẽ xuất hiện ngay bên dưới.</p></div>
+              <details class="reference-options">
+                <summary><span>Đối chiếu kết quả <span class="optional">Tùy chọn</span></span><svg class="icon"><use href="#i-chevron"/></svg></summary>
+                <div class="reference-fields">
+                  <p>Thêm dữ liệu gốc nếu muốn đánh giá chất lượng ảnh và độ chính xác khi trích xuất.</p>
+                  <label for="decode-cover">Ảnh cover PNG <span>PSNR · SSIM</span></label><input type="file" id="decode-cover" name="cover" accept=".png,image/png">
+                  <label for="decode-meta">Tệp thông tin JSON <span>BER</span></label><input type="file" id="decode-meta" name="meta" accept=".json,application/json">
+                  <label class="checkbox-label" for="has-expected"><input type="checkbox" id="has-expected">Nhập thông điệp gốc để đối chiếu</label>
+                  <div id="expected-wrapper" hidden><label class="sr-only" for="decode-expected">Thông điệp gốc</label><textarea id="decode-expected" name="expected" rows="3" placeholder="Nội dung trước khi nhúng..."></textarea></div>
+                </div>
+              </details>
+              <div class="action-area"><button type="submit" class="primary-button" id="decode-submit"><span class="button-text">Giải mã thông điệp</span><svg class="icon action-icon"><use href="#i-arrow"/></svg><span class="spinner" hidden></span></button></div>
+            </div>
+          </div>
+          <div class="form-error" id="decode-error" role="alert" hidden></div>
+        </form>
+      </section>
+    </section>
+
+    <section class="results" id="encode-results" aria-labelledby="encode-result-title" hidden>
+      <div class="result-heading"><div class="result-title-group"><span class="success-icon"><svg class="icon"><use href="#i-check"/></svg></span><div><span class="result-eyebrow">HOÀN TẤT</span><h2 id="encode-result-title" tabindex="-1">Thông điệp đã nằm trong ảnh</h2></div></div><div class="download-actions"><a id="download-image" class="primary-button download" download="sobel_stego.png"><svg class="icon"><use href="#i-download"/></svg>Tải ảnh PNG</a><a id="download-bundle" class="secondary-button" download="sobel_stego_bundle.zip"><svg class="icon"><use href="#i-download"/></svg>Bộ đối chiếu ZIP</a></div></div>
+      <div class="comparison"><figure><div class="figure-heading"><span>Ảnh đầu vào</span><span class="image-tag">COVER</span></div><div class="result-image-wrap"><img id="result-cover" alt="Ảnh cover trước khi giấu tin"></div></figure><figure><div class="figure-heading"><span>Ảnh đã giấu tin</span><span class="image-tag blue">STEGO</span></div><div class="result-image-wrap"><img id="result-stego" alt="Ảnh stego chứa thông điệp"></div></figure></div>
+      <div class="decoded-message readback"><span class="message-label">THÔNG ĐIỆP ĐỌC LẠI TỪ ẢNH</span><pre id="encode-readback"></pre></div>
+      <div class="results-detail" id="encode-metrics"></div>
+      <p class="result-footnote">Bộ đối chiếu gồm ảnh cover, ảnh stego và thông tin để kiểm tra lại kết quả.</p>
+    </section>
+
+    <section class="results" id="decode-results" aria-labelledby="decode-result-title" hidden>
+      <div class="result-heading"><div class="result-title-group"><span class="success-icon"><svg class="icon"><use href="#i-check"/></svg></span><div><span class="result-eyebrow">ĐÃ TRÍCH XUẤT</span><h2 id="decode-result-title" tabindex="-1">Thông điệp trong ảnh</h2></div></div><button class="secondary-button" id="copy-message" type="button"><svg class="icon"><use href="#i-copy"/></svg><span>Sao chép</span></button></div>
+      <div class="decoded-message"><span class="message-label">NỘI DUNG</span><pre id="decoded-text"></pre></div>
+      <p class="result-footnote">Header hiện chỉ lưu độ dài; thông điệp chưa có cơ chế xác thực.</p>
+      <div class="results-detail" id="decode-metrics"></div>
+    </section>
+    <div class="sr-only" id="live-status" role="status" aria-live="polite"></div>
+    <footer class="page-footer"><span>Sobel LSB Stego</span><span>Giấu tin trong ảnh màu RGB</span></footer>
+  </main>
+</body>
+</html>

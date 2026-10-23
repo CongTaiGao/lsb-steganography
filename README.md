@@ -54,15 +54,52 @@ ipython
 ### Clone về máy
 
 ```bash
-./> git clone https://github.com/CongTaiGao/lsb-steganography
+git clone https://github.com/CongTaiGao/lsb-steganography
+cd lsb-steganography
+```
+
+Các lệnh bên dưới được chạy từ thư mục gốc `lsb-steganography`.
+
+### Tạo và kích hoạt môi trường ảo `.env`
+
+Tạo môi trường ảo trước khi cài đặt các thư viện cần thiết.
+
+**Linux / Ubuntu:**
+
+```bash
+python3 -m venv .env
+source .env/bin/activate
+```
+
+**Windows (PowerShell):**
+
+```powershell
+py -m venv .env
+.\.env\Scripts\Activate.ps1
 ```
 
 ### Cài đặt các thư viện cần thiết
 
-
+Sau khi kích hoạt môi trường ảo, cài thư viện từ tệp `requirements.txt` ở thư mục gốc:
 
 ```bash
-./> pip install -r src/requirements.txt
+python -m pip install -r requirements.txt
+```
+
+### Chạy giao diện web
+
+Giữ môi trường ảo `.env` đang được kích hoạt và chạy:
+
+```bash
+python src/app.py
+```
+
+Mở **http://127.0.0.1:5000** trong trình duyệt để sử dụng giao diện giấu tin và giải mã. Nhấn `Ctrl+C` trong terminal để dừng ứng dụng.
+
+Để chạy giao diện Streamlit:
+
+```bash
+python -m streamlit run src/gui.py
 ```
 
 ### Chạy chương trình
