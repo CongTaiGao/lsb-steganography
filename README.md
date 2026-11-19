@@ -1,7 +1,5 @@
 # Development of a Sobel Edge-Based LSB Steganography Model for RGB Color Images
 
----
-
 
 **Thành viên thực hiện**:
 
@@ -17,11 +15,30 @@
 ```bash
 Project/
 │
-├── data/        #Chứa các tập dữ liệu
+├── data/                   #Chứa các tập dữ liệu
 │
-├── docs/        #Chứa các tài liệu, log báo cáo dự án
+├── docs/                   #Chứa các tài liệu, log báo cáo dự án
 │
-├── src/         #Chứa mã nguồn
+├── notebooks/              #Chứa notebook
+│
+├── src/                    #Chứa mã nguồn python
+│   ├── app.py              #App chạy demo GUI flask
+│   ├── demo.py             #Demo CLI
+│   ├── image_io.py
+│   ├── lsb.py
+│   ├── main.py
+│   ├── metrics.py
+│   ├── README.md
+│   ├── sobel.py
+│   ├── static/             #Chứa mã nguồn trang tĩnh demo css/js
+│   │   ├── app.css
+│   │   ├── app.js
+│   │   └── fonts/
+│   │       ├── LICENSE.txt
+│   │       └── UbuntuSans.ttf
+│   ├── templates/         #Chứa template hiển thị trang demo GUI
+│   │   └── index.html
+│   └── web_ops.py
 │
 └── README.md   
 ```
@@ -47,7 +64,8 @@ Pillow,
 scipy,
 scikit-image,
 matplotlib,
-ipython
+ipython,
+flask
 
 ## Cài đặt
 
@@ -96,11 +114,6 @@ python src/app.py
 
 Mở **http://127.0.0.1:5000** trong trình duyệt để sử dụng giao diện giấu tin và giải mã. Nhấn `Ctrl+C` trong terminal để dừng ứng dụng.
 
-Để chạy giao diện Streamlit:
-
-```bash
-python -m streamlit run src/gui.py
-```
 
 ### Chạy chương trình
 - Nhúng dữ liệu vào hình ảnh
@@ -143,5 +156,19 @@ Dung lượng tối đa: 182825 byte
 Relative capacity: 1.244757
 Capacity utilization
 ```
+
+## Tài nguyên
+
+- [Hướng dẫn sử dụng](src/README.md)
+
+- [Báo cáo dự án](docs/report.pdf)
+
+- [Thông tin đề tài](docs/info.md)
+
+- [Tài liệu tham khảo](docs/references.md)
+
+--- 
+
+*Cập nhật: 19/11/2026*
 
 

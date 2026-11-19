@@ -5,8 +5,8 @@
 Chạy từ thư mục gốc của dự án:
 
 ```bash
-python -m pip install -r requirements.txt
-python src/app.py
+python -m pip install -r python/requirements.txt
+python python/app.py
 ```
 
 Mở **http://127.0.0.1:5000**. Trên Windows có thể thay `python` bằng `py`.
@@ -29,11 +29,9 @@ ZIP có cấu trúc tương thích CLI. JSON chứa thông điệp gốc phục 
 - `static/app.css`: giao diện sáng/tối và bố cục trên điện thoại.
 - `static/app.js`: kéo thả, xem trước, gọi API và tải kết quả.
 
-Bản Streamlit trước đó vẫn có thể chạy bằng `streamlit run src/gui.py`.
-
 ## CLI
 
 ```bash
-python src/main.py encode image.png "Xin chào" ./results/
-python src/main.py decode ./results/image__sobel_t64.png
+python python/main.py encode image.png "Xin chào" ./results/
+python python/main.py decode ./results/image__sobel_t64.png
 ```
