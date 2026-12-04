@@ -1,3 +1,16 @@
+{% macro threshold_slider(mode, hint='') -%}
+<div class="threshold-control">
+  <div class="threshold-heading">
+    <label for="{{ mode }}-threshold">Ngưỡng Sobel</label>
+    <output id="{{ mode }}-threshold-value" for="{{ mode }}-threshold" aria-live="off">T = {{ default_threshold }}</output>
+  </div>
+  <input type="range" id="{{ mode }}-threshold" name="threshold"
+         min="{{ min_threshold }}" max="{{ max_threshold }}" step="1" value="{{ default_threshold }}"
+         {% if hint %}aria-describedby="{{ mode }}-threshold-note"{% endif %}>
+  <div class="threshold-limits" aria-hidden="true"><span>{{ min_threshold }}</span><span>{{ max_threshold }}</span></div>
+  {% if hint %}<p id="{{ mode }}-threshold-note">{{ hint }}</p>{% endif %}
+</div>
+{%- endmacro %}
 <!doctype html>
 <html lang="vi">
 <head>
@@ -25,6 +38,7 @@
     <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
     <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v.1"/></symbol>
     <symbol id="i-spark" viewBox="0 0 24 24"><path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5Z"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 20h18M6 16v-5m6 5V4m6 12V8"/></symbol>
   </svg>
 
   <header class="site-header">
@@ -57,6 +71,7 @@
         <div class="tabs" role="tablist" aria-label="Chọn thao tác">
           <button type="button" role="tab" id="tab-encode" class="tab active" aria-selected="true" aria-controls="panel-encode" tabindex="0"><svg class="icon"><use href="#i-image"/></svg>Giấu tin</button>
           <button type="button" role="tab" id="tab-decode" class="tab" aria-selected="false" aria-controls="panel-decode" tabindex="-1"><svg class="icon"><use href="#i-extract"/></svg>Giải mã</button>
+          <button type="button" role="tab" id="tab-compare" class="tab" aria-selected="false" aria-controls="panel-compare" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-chart"/></svg>So sánh LSB vs DCT-QIM vs PVD vs EMD</button>
         </div>
         <span class="format-tag">PNG <span>·</span> Ảnh màu RGB</span>
       </div>
@@ -82,6 +97,13 @@
             <div class="form-column message-column">
               <div class="section-heading"><span class="step-number">02</span><h2><label for="encode-text">Viết thông điệp</label></h2></div>
               <div class="text-editor"><textarea id="encode-text" name="text" placeholder="Bạn muốn giấu điều gì trong bức ảnh này?" spellcheck="false" aria-describedby="byte-count"></textarea><div class="editor-bottom"><span>Văn bản UTF-8</span><span id="byte-count">0 byte</span></div></div>
+              <div class="threshold-options">
+                <label class="checkbox-label" for="encode-auto-threshold"><input type="checkbox" id="encode-auto-threshold" aria-controls="encode-threshold-wrapper encode-threshold-note-auto">Tự động chọn ngưỡng Sobel</label>
+                <p id="encode-threshold-note-auto" hidden>Thử {{ auto_threshold_count }} ngưỡng và chọn T có PSNR cao nhất trong số các ngưỡng đủ chỗ cho thông điệp.</p>
+                <div id="encode-threshold-wrapper">
+                  {{ threshold_slider('encode', 'T càng cao thì càng ít điểm ảnh được nhúng 2 bit mỗi kênh.') }}
+                </div>
+              </div>
               <div class="action-area"><p>Thông điệp sẽ được nhúng vào các bit thấp của ảnh.</p><button type="submit" class="primary-button" id="encode-submit"><span class="button-text">Giấu tin vào ảnh</span><svg class="icon action-icon"><use href="#i-arrow"/></svg><span class="spinner" hidden></span></button></div>
             </div>
           </div>
@@ -105,12 +127,19 @@
             <div class="form-column decode-column">
               <div class="section-heading"><span class="step-number">02</span><h2>Trích xuất thông điệp</h2></div>
               <div class="decode-intro"><span class="decode-icon"><svg class="icon"><use href="#i-extract"/></svg></span><h3>Đọc lời nhắn trong ảnh</h3><p>Tải ảnh chứa tin lên và bấm giải mã.<br>Thông điệp sẽ xuất hiện ngay bên dưới.</p></div>
+              <div class="threshold-options decode-threshold-options">
+                <label class="checkbox-label" for="manual-threshold"><input type="checkbox" id="manual-threshold">Chọn ngưỡng thủ công</label>
+                <p id="decode-auto-threshold">Tự đọc T từ PNG hoặc JSON. Dùng T = {{ default_threshold }} khi tệp chưa lưu ngưỡng.</p>
+                <div id="decode-threshold-wrapper" hidden>
+                  {{ threshold_slider('decode', 'Chọn đúng ngưỡng đã dùng khi giấu tin.') }}
+                </div>
+              </div>
               <details class="reference-options">
                 <summary><span>Đối chiếu kết quả <span class="optional">Tùy chọn</span></span><svg class="icon"><use href="#i-chevron"/></svg></summary>
                 <div class="reference-fields">
                   <p>Thêm dữ liệu gốc nếu muốn đánh giá chất lượng ảnh và độ chính xác khi trích xuất.</p>
                   <label for="decode-cover">Ảnh cover PNG <span>PSNR · SSIM</span></label><input type="file" id="decode-cover" name="cover" accept=".png,image/png">
-                  <label for="decode-meta">Tệp thông tin JSON <span>BER</span></label><input type="file" id="decode-meta" name="meta" accept=".json,application/json">
+                  <label for="decode-meta">Tệp thông tin JSON <span>Ngưỡng Sobel · BER</span></label><input type="file" id="decode-meta" name="meta" accept=".json,application/json">
                   <label class="checkbox-label" for="has-expected"><input type="checkbox" id="has-expected">Nhập thông điệp gốc để đối chiếu</label>
                   <div id="expected-wrapper" hidden><label class="sr-only" for="decode-expected">Thông điệp gốc</label><textarea id="decode-expected" name="expected" rows="3" placeholder="Nội dung trước khi nhúng..."></textarea></div>
                 </div>
@@ -121,10 +150,42 @@
           <div class="form-error" id="decode-error" role="alert" hidden></div>
         </form>
       </section>
+
+      <section id="panel-compare" class="benchmark-panel" role="tabpanel" aria-labelledby="tab-compare" hidden>
+        <div id="compare-empty" class="benchmark-empty">
+          <p id="compare-empty-text">Giấu tin vào một ảnh PNG để xem kết quả so sánh.</p>
+          <button id="compare-go-encode" class="secondary-button" type="button">Mở tab Giấu tin</button>
+        </div>
+        <div id="compare-content" hidden>
+          <h2 id="compare-title" tabindex="-1">So sánh trên cùng ảnh RGB</h2>
+          <div class="benchmark-threshold">
+            {{ threshold_slider('compare', 'Ngưỡng chỉ áp dụng cho LSB Sobel adaptive.') }}
+            <button type="button" class="secondary-button" id="compare-apply" disabled>Tính lại so sánh</button>
+          </div>
+          <div class="form-error" id="compare-error" role="alert" hidden></div>
+          <div class="benchmark-controls">
+            <label for="compare-case">Lượng dữ liệu nhúng</label>
+            <select id="compare-case" aria-describedby="compare-case-note"></select>
+          </div>
+          <p id="compare-case-note" class="benchmark-note">Danh sách có các mốc dung lượng tối đa và mốc vượt thêm 1 byte của từng phương pháp. Các mẫu thử được cắt hoặc lặp từ thông điệp gốc.</p>
+          <p id="compare-summary" class="benchmark-summary"></p>
+          <div class="benchmark-grid" id="compare-charts"></div>
+          <div class="benchmark-table-wrap" role="region" aria-label="Thông số bổ sung" tabindex="0">
+            <table class="benchmark-table">
+              <caption>Thông số bổ sung</caption>
+              <thead><tr><th scope="col">Phương pháp</th><th scope="col">Payload nhúng (byte)</th><th scope="col">Dung lượng tối đa (byte)</th><th scope="col">BPP tối đa</th><th scope="col">BPP nhúng</th><th scope="col">Sử dụng dung lượng (%)</th><th scope="col">BER</th></tr></thead>
+              <tbody id="compare-metrics"></tbody>
+            </table>
+          </div>
+          <p class="benchmark-note" id="compare-limit" hidden></p>
+          <p class="benchmark-note" id="compare-identical" hidden>PSNR bằng ∞ khi ảnh sau nhúng giống hệt ảnh đầu vào.</p>
+        </div>
+      </section>
     </section>
 
     <section class="results" id="encode-results" aria-labelledby="encode-result-title" hidden>
-      <div class="result-heading"><div class="result-title-group"><span class="success-icon"><svg class="icon"><use href="#i-check"/></svg></span><div><span class="result-eyebrow">HOÀN TẤT</span><h2 id="encode-result-title" tabindex="-1">Thông điệp đã nằm trong ảnh</h2></div></div><div class="download-actions"><a id="download-image" class="primary-button download" download="sobel_stego.png"><svg class="icon"><use href="#i-download"/></svg>Tải ảnh PNG</a><a id="download-bundle" class="secondary-button" download="sobel_stego_bundle.zip"><svg class="icon"><use href="#i-download"/></svg>Bộ đối chiếu ZIP</a></div></div>
+      <div class="result-heading"><div class="result-title-group"><span class="success-icon"><svg class="icon"><use href="#i-check"/></svg></span><div><span class="result-eyebrow">HOÀN TẤT</span><h2 id="encode-result-title" tabindex="-1">Thông điệp đã nằm trong ảnh</h2></div></div><div class="download-actions"><a id="download-image" class="primary-button download" download="sobel_stego.png"><svg class="icon"><use href="#i-download"/></svg>Tải ảnh PNG</a><a id="download-bundle" class="secondary-button" download="sobel_stego_bundle.zip"><svg class="icon"><use href="#i-download"/></svg>Bộ đối chiếu ZIP</a><button id="open-compare" class="secondary-button" type="button" hidden><svg class="icon" aria-hidden="true"><use href="#i-chart"/></svg>Xem so sánh</button></div></div>
+      <div class="selected-threshold" id="encode-selected-threshold" hidden><span id="encode-threshold-label"></span><strong id="encode-threshold-result"></strong></div>
       <div class="comparison"><figure><div class="figure-heading"><span>Ảnh đầu vào</span><span class="image-tag">COVER</span></div><div class="result-image-wrap"><img id="result-cover" alt="Ảnh cover trước khi giấu tin"></div></figure><figure><div class="figure-heading"><span>Ảnh đã giấu tin</span><span class="image-tag blue">STEGO</span></div><div class="result-image-wrap"><img id="result-stego" alt="Ảnh stego chứa thông điệp"></div></figure></div>
       <div class="decoded-message readback"><span class="message-label">THÔNG ĐIỆP ĐỌC LẠI TỪ ẢNH</span><pre id="encode-readback"></pre></div>
       <div class="results-detail" id="encode-metrics"></div>

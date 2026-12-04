@@ -6,16 +6,21 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 import numpy as np
 from PIL import Image
+from PIL.PngImagePlugin import PngInfo
 
-from image_io import load_png, read_png, png_io
+from benchmark import compare
+from image_io import SOBEL_THRESHOLD_KEY, load_png, read_png, png_io
 from lsb import embed, extract
-from metrics import capacity_utilization, score
-from sobel import plan
+from metrics import capacity_utilization, image_psnr, score
+from sobel import AUTO_THRESHOLDS, DEFAULT_THRESHOLD, gradient, plan
 
 
-def png_bytes(img):
+def png_bytes(img, threshold=None):
     buf = BytesIO()
-    Image.fromarray(img).save(buf, format="PNG")
+    metadata = PngInfo()
+    if threshold is not None:
+        metadata.add_text(SOBEL_THRESHOLD_KEY, str(threshold))
+    Image.fromarray(img).save(buf, format="PNG", pnginfo=metadata)
     return buf.getvalue()
 
 
@@ -42,10 +47,10 @@ def read_upload(file, resize=False):
     return img, None
 
 
-def measure(img, decoded, cover=None, expected=None):
-    p = plan(img, "adaptive", 64.0)
+def measure(img, decoded, cover=None, expected=None, *, threshold=DEFAULT_THRESHOLD):
+    p = plan(img, "adaptive", threshold)
     base = plan(img, 1, 0)["bytes"]
-    result = dict(payload=len(decoded), capacity=p["bytes"],
+    result = dict(threshold=threshold, payload=len(decoded), capacity=p["bytes"],
                   relative_capacity=p["bytes"] / base,
                   utilization=capacity_utilization(len(decoded), p["bytes"]),
                   bpp=8 * len(decoded) / (img.shape[0] * img.shape[1]))
@@ -64,34 +69,63 @@ def measure(img, decoded, cover=None, expected=None):
     return result
 
 
-def encode(cover, text):
-    p = plan(cover, "adaptive", 64.0)
-    if len(text.encode("utf-8")) > p["bytes"]:
-        return None, f"Thông điệp vượt dung lượng của ảnh ({p['bytes']:,} byte)."
-    stego = png_io(embed(cover, text, "adaptive", 64.0, p))
-    decoded = extract(stego, "adaptive", 64.0, raw=True)
-    img_data, cover_data = png_bytes(stego), png_bytes(cover)
-    meta = dict(cover="stego__cover.png", message=text, method="adaptive", threshold=64.0)
+def choose_threshold(cover, text, size):
+    grad = gradient(cover)
+    best_rank, best = None, None
+    capacity = 0
+    for threshold in AUTO_THRESHOLDS:
+        layout = plan(cover, "adaptive", threshold, grad=grad)
+        capacity = max(capacity, layout["bytes"])
+        if size > layout["bytes"]:
+            continue
+        stego = embed(cover, text, "adaptive", threshold, layout)
+        rank = (image_psnr(cover, stego), -abs(threshold - DEFAULT_THRESHOLD))
+        if best_rank is None or rank > best_rank:
+            best_rank, best = rank, (threshold, layout, stego)
+    return best, capacity
+
+
+def encode(cover, text, threshold=DEFAULT_THRESHOLD):
+    payload = text.encode("utf-8")
+    auto = threshold is None
+    if auto:
+        selected, capacity = choose_threshold(cover, text, len(payload))
+        if selected is None:
+            return None, f"Thông điệp vượt dung lượng tối đa trong các ngưỡng đã thử ({capacity:,} byte)."
+        threshold, p, stego = selected
+    else:
+        p = plan(cover, "adaptive", threshold)
+        stego = embed(cover, text, "adaptive", threshold, p)
+        if stego is None:
+            return None, f"Thông điệp vượt dung lượng của ảnh ({p['bytes']:,} byte)."
+
+    stego = png_io(stego)
+    decoded = extract(stego, "adaptive", threshold, raw=True)
+    metrics = measure(stego, decoded, cover, payload, threshold=threshold)
+    metrics["threshold_mode"] = "auto" if auto else "manual"
+    img_data, cover_data = png_bytes(stego, threshold), png_bytes(cover)
+    meta = dict(cover="stego__cover.png", message=text, method="adaptive", threshold=threshold)
     bundle = BytesIO()
     with ZipFile(bundle, "w", ZIP_DEFLATED) as z:
         z.writestr("stego.png", img_data)
         z.writestr("stego__cover.png", cover_data)
         z.writestr("stego.json", json.dumps(meta, ensure_ascii=False, indent=2))
     return dict(message=decoded.decode("utf-8", errors="replace"),
-                metrics=measure(stego, decoded, cover, text.encode("utf-8")),
+                metrics=metrics, comparison=compare(cover, payload, threshold,
+                                                    adaptive_plan=p, adaptive_metrics=metrics),
                 image="data:image/png;base64," + b64(img_data),
                 cover="data:image/png;base64," + b64(cover_data),
                 downloads=dict(image=b64(img_data), bundle=b64(bundle.getvalue())),
                 width=stego.shape[1], height=stego.shape[0]), None
 
 
-def decode(img, cover=None, expected=None):
+def decode(img, cover=None, expected=None, *, threshold=DEFAULT_THRESHOLD):
     if cover is not None and cover.shape != img.shape:
         return None, "Ảnh đối chiếu cần cùng kích thước với ảnh đã giấu tin."
-    data = extract(img, "adaptive", 64.0, raw=True)
+    data = extract(img, "adaptive", threshold, raw=True)
     if data is None:
-        return None, "Không tìm thấy payload hợp lệ với cấu hình Sobel LSB của demo."
+        return None, f"Không trích xuất được dữ liệu với ngưỡng T = {threshold}."
     return dict(message=data.decode("utf-8", errors="replace"),
-                metrics=measure(img, data, cover, expected),
+                metrics=measure(img, data, cover, expected, threshold=threshold),
                 image="data:image/png;base64," + b64(png_bytes(img)),
                 width=img.shape[1], height=img.shape[0]), None

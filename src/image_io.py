@@ -4,6 +4,9 @@ import numpy as np
 from PIL import Image, ImageOps
 
 
+SOBEL_THRESHOLD_KEY = "SobelLSBThreshold"
+
+
 def png_io(img, path=None):
     target = BytesIO() if path is None else path
     Image.fromarray(img).save(target, format="PNG")
@@ -28,3 +31,8 @@ def load_png(path, max_px=768):
 def read_png(path):
     with Image.open(path) as file:
         return np.array(file.convert("RGB"), dtype=np.uint8)
+
+
+def read_png_threshold(path):
+    with Image.open(path) as file:
+        return file.info.get(SOBEL_THRESHOLD_KEY)

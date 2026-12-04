@@ -1,10 +1,10 @@
 import json
 from pathlib import Path
 
-from image_io import load_png, png_io, read_png
+from image_io import load_png, png_io, read_png, read_png_threshold
 from lsb import embed, extract
 from metrics import capacity_utilization, score
-from sobel import plan
+from sobel import DEFAULT_THRESHOLD, parse_threshold, plan
 
 
 def paths(src, target):
@@ -14,7 +14,7 @@ def paths(src, target):
         stego.parent.mkdir(parents=True, exist_ok=True)
     else:
         target.mkdir(parents=True, exist_ok=True)
-        stego = target / f"{Path(src).stem}__sobel_t64.png"
+        stego = target / f"{Path(src).stem}__sobel_t{DEFAULT_THRESHOLD}.png"
     cover = stego.with_name(f"{stego.stem}__cover.png")
     meta = stego.with_suffix(".json")
     return stego, cover, meta
@@ -27,8 +27,8 @@ def encode_file(src, text, target="./results/"):
         return 1
 
     cover = load_png(src, 768)
-    p = plan(cover, "adaptive", 64.0)
-    stego = embed(cover, text, "adaptive", 64.0, p)
+    p = plan(cover, "adaptive", DEFAULT_THRESHOLD)
+    stego = embed(cover, text, "adaptive", DEFAULT_THRESHOLD, p)
     if stego is None:
         print(f"Văn bản vượt quá dung lượng tối đa {p['bytes']} byte.")
         return 1
@@ -42,7 +42,7 @@ def encode_file(src, text, target="./results/"):
                 "cover": cover_path.name,
                 "message": text,
                 "method": "adaptive",
-                "threshold": 64.0,
+                "threshold": DEFAULT_THRESHOLD,
             },
             ensure_ascii=False,
             indent=2,
@@ -50,7 +50,7 @@ def encode_file(src, text, target="./results/"):
         encoding="utf-8",
     )
 
-    decoded = extract(stego, "adaptive", 64.0)
+    decoded = extract(stego, "adaptive", DEFAULT_THRESHOLD)
     print(f"Ảnh đã mã hóa: {stego_path}")
     print(f"Văn bản kiểm tra: {decoded}")
     return 0
@@ -64,7 +64,7 @@ def decode_file(src):
 
     stego = read_png(src)
     meta_path = src.with_suffix(".json")
-    method, t = "adaptive", 64.0
+    method, t = "adaptive", parse_threshold(read_png_threshold(src)) or DEFAULT_THRESHOLD
     meta = None
     if meta_path.is_file():
         meta = json.loads(meta_path.read_text(encoding="utf-8"))
@@ -78,7 +78,7 @@ def decode_file(src):
 
     print("Kết quả giải mã:", decoded.decode("utf-8", errors="replace"))
     if meta is None:
-        print("Không có metadata và ảnh cover nên chưa thể tính PSNR, SSIM, BER.")
+        print("Cần tệp JSON đối chiếu và ảnh gốc để tính PSNR, SSIM, BER.")
         return 0
 
     cover_path = src.parent / meta["cover"]

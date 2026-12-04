@@ -3,8 +3,8 @@
 
 **Thành viên thực hiện**:
 
-- Cao Thông Thái (https://github.com/CongTaiGao)
-- Nguyễn Bá Vượng 
+- Cao Thông Thái ([CongTaiGao](https://github.com/CongTaiGao))
+- Nguyễn Bá Vượng ([sinap-vug](https://github.com/sinap-vug))
 
 **Giảng viên hướng dẫn**: TS. Bùi Quy Anh (Email: buiquyanh@tdtu.edu.vn)
 
@@ -23,7 +23,9 @@ Project/
 │
 ├── src/                    #Chứa mã nguồn python
 │   ├── app.py              #App chạy demo GUI flask
-│   ├── demo.py             #Demo CLI
+│   ├── benchmark.py
+│   ├── demo.py             
+│   ├── emd.py
 │   ├── image_io.py
 │   ├── lsb.py
 │   ├── main.py
@@ -82,7 +84,7 @@ Các lệnh bên dưới được chạy từ thư mục gốc `lsb-steganograph
 
 Tạo môi trường ảo trước khi cài đặt các thư viện cần thiết.
 
-**Linux / Ubuntu:**
+**Linux / Ubuntu (zsh):**
 
 ```bash
 python3 -m venv .env
@@ -93,6 +95,7 @@ source .env/bin/activate
 
 ```powershell
 py -m venv .env
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 .\.env\Scripts\Activate.ps1
 ```
 
@@ -114,6 +117,22 @@ python src/app.py
 
 Mở **http://127.0.0.1:5000** trong trình duyệt để sử dụng giao diện giấu tin và giải mã. Nhấn `Ctrl+C` trong terminal để dừng ứng dụng.
 
+## Demo giao diện
+
+### Các chức năng của giao diện
+
+- **Giấu tin:** Chọn ảnh PNG, nhập thông điệp và chọn ngưỡng Sobel tự động hoặc thủ công để nhúng thông điệp vào ảnh.
+- **Giải mã:** Trích xuất thông điệp từ ảnh đã giấu tin; có thể cung cấp dữ liệu gốc để đối chiếu kết quả.
+- **So sánh:** So sánh phương pháp LSB Sobel với DCT-QIM, PVD và EMD trên cùng ảnh.
+
+![Giao diện chọn ảnh và nhập thông điệp](docs/images/giao-dien-giau-tin.png)
+
+Sau khi giấu tin, giao diện hiển thị ảnh đầu vào, ảnh kết quả, thông điệp đọc lại và các chỉ số đánh giá như PSNR, SSIM và BER. Có thể tải ảnh PNG hoặc bộ đối chiếu ZIP để lưu và kiểm tra kết quả.
+
+![Kết quả giấu tin và các chỉ số đánh giá](docs/images/ket-qua-giau-tin.png)
+
+
+## Giao diện CLI
 
 ### Chạy chương trình
 - Nhúng dữ liệu vào hình ảnh
@@ -169,6 +188,6 @@ Capacity utilization
 
 --- 
 
-*Cập nhật: 19/11/2026*
+*Cập nhật: 5/12/2026*
 
 
